@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+
+// Aqui se agrega tu correo de contacto
+const email = 'josuejilop@gmail.com';
+---
+<Base title="Contacto - Josue Dev" description="Trabajemos juntos - contacto de Josue Dev">
+  <section class="app-layout pt-12 pb-12">
+    <div class="mx-auto max-w-xl text-center" data-reveal>
+      <!-- Aqui puedes ajustar el texto de la seccion de contacto -->
+      <h1 class="text-3xl font-bold sm:text-4xl tracking-wide">Trabajemos juntos</h1>
+      <p class="mt-4 opacity-80 leading-relaxed">
+        ¿Tienes una idea, proyecto u oportunidad de colaboración? Me encantaría conocerla. Escríbeme o conéctate conmigo en mis redes.
+      </p>
+
+      <div class="mt-8 flex flex-col items-center justify-center gap-6">
+        <!-- Abre Gmail (cuenta del visitante) redactando un correo hacia ti -->
+        <a
+          href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-cursor-hover
+          class="inline-flex items-center gap-2 rounded-md border border-accent px-5 py-2.5 font-medium text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          Envíame un correo
+        </a>
+
+        <div class="pt-2">
+          <p class="mb-3 text-sm opacity-70">También puedes encontrarme en</p>
+          <SocialLinks size="lg" />
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

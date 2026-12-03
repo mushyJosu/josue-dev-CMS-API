@@ -1,0 +1,18 @@
+import { SVGProps } from 'react';
+type P = SVGProps<SVGSVGElement>;
+const B = (p: P) => ({ fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, ...p });
+export const IconDashboard = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="12" width="8" height="9" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg>;
+export const IconBlog = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M4 5h16v14H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>;
+export const IconPost = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 18h4"/></svg>;
+export const IconLanding = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>;
+export const IconBuild = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M14.7 6.3a4 4 0 0 0-5.66 5.66L3 18l3 3 6.04-6.04a4 4 0 0 0 5.66-5.66l-3 3-2.7-2.7z"/></svg>;
+export const IconPreview = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>;
+export const IconMenu = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M4 6h16M4 12h16M4 18h16"/></svg>;
+export const IconX = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M6 6l12 12M18 6l-12 12"/></svg>;
+export const IconSun = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.95 17.95l1.83 1.83M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.95 6.05l1.83-1.83"/></svg>;
+export const IconMoon = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>;
+export const IconLogout = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>;
+export const IconPlus = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M12 5v14M5 12h14"/></svg>;
+export const IconExternal = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>;
+export const IconRefresh = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>;
+export const IconSearch = (p: P) => <svg viewBox="0 0 24 24" {...B(p)}><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>;

@@ -1,0 +1,108 @@
+---
+import { ViewTransitions } from 'astro:transitions';
+import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle';
+import VisitTracker from '../components/VisitTracker';
+import CursorEffect from '../components/CursorEffect';
+interface Props { title?: string; description?: string }
+const { title = 'Josue Dev', description = 'Portafolio y blog personal de desarrollo de Josue' } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string) => {
+  if (href === '/') return path === '/';
+  return path === href || path.startsWith(href + '/');
+};
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/blog', label: 'Posts' },
+  { href: '/portafolio', label: 'Portafolio' },
+  { href: '/contacto', label: 'Contacto' },
+];
+---
+<html lang="es" class="overflow-y-scroll scroll-smooth">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    {!Astro.url.searchParams.has("embed") && <ViewTransitions />}
+    <script is:inline>
+      (function(){ try{ var s=localStorage.getItem('theme'); var d=window.matchMedia('(prefers-color-scheme: dark)').matches; var t=s||(d?'dark':'light'); document.documentElement.dataset.theme=t; document.documentElement.classList.toggle('dark', t==='dark'); }catch(e){} })();
+    </script>
+  </head>
+  <body class="bg-background text-foreground font-app">
+    <a href="#main-content" class="bg-background text-accent absolute left-4 -top-full z-[60] px-3 py-2 transition-all focus:top-4">Saltar al contenido</a>
+    <header class="sm:sticky sm:top-0 sm:z-50 sm:border-b sm:border-border sm:[background-color:color-mix(in_srgb,var(--background)_82%,transparent)] sm:backdrop-blur-md">
+      <div class="app-layout relative flex w-full items-baseline justify-between py-4 sm:items-center sm:py-6 border-b border-border bg-background sm:border-b-0 sm:bg-transparent">
+        <a href="/" class="absolute py-1 text-xl font-semibold whitespace-nowrap sm:static sm:my-auto sm:text-2xl sm:leading-none hover:text-accent transition-colors" data-cursor-hover>Josue Dev</a>
+        <nav class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0">
+          <button id="menu-btn" class="self-end p-2 sm:hidden" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-items">
+            <svg id="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M7 12h13"/><path d="M10 18h10"/></svg>
+            <svg id="close-icon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+          <ul id="menu-items" class="mt-4 hidden w-44 grid-cols-2 place-content-center gap-2 sm:mt-0 sm:flex sm:w-auto sm:gap-x-5 sm:gap-y-0">
+            {nav.map(n => (
+              <li class="col-span-2">
+                <a href={n.href} data-cursor-hover class:list={["block px-4 py-3 text-center font-medium hover:text-accent transition-colors sm:px-2 sm:py-1", {"text-accent": isActive(n.href)}]}>{n.label}</a>
+              </li>
+            ))}
+            <li class="col-span-2 flex items-center justify-center">
+              <ThemeToggle client:load />
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="app-layout mt-auto">
+      <div class="border-t border-border py-6 flex flex-col items-center justify-between gap-2 sm:flex-row">
+        <p class="text-sm text-muted-foreground">© {new Date().getFullYear()} Josue Dev. Todos los derechos reservados.</p>
+        <div class="flex gap-4 text-sm">
+          <a href="/blog" class="hover:text-accent transition-colors" data-cursor-hover>Posts</a>
+          <a href="/portafolio" class="hover:text-accent transition-colors" data-cursor-hover>Portafolio</a>
+          <a href="/contacto" class="hover:text-accent transition-colors" data-cursor-hover>Contacto</a>
+        </div>
+      </div>
+    </footer>
+
+    {!Astro.url.searchParams.has('embed') && <CursorEffect client:load />}
+    <VisitTracker client:load />
+
+    <script>
+      const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
+      if (inFrame) document.documentElement.classList.add('in-iframe');
+      const init = () => {
+        const btn = document.getElementById('menu-btn');
+        const menu = document.getElementById('menu-items');
+        const menuIcon = document.getElementById('menu-icon');
+        const closeIcon = document.getElementById('close-icon');
+        if(btn && menu && !btn.dataset.bound){
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', ()=>{
+            const open = btn.getAttribute('aria-expanded') === 'true';
+            btn.setAttribute('aria-expanded', String(!open));
+            btn.setAttribute('aria-label', open ? 'Abrir menú' : 'Cerrar menú');
+            menu.classList.toggle('hidden');
+            menu.classList.toggle('grid');
+            menuIcon?.classList.toggle('hidden');
+            closeIcon?.classList.toggle('hidden');
+          });
+          menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
+            btn.setAttribute('aria-expanded','false'); menu.classList.add('hidden'); menu.classList.remove('grid');
+            menuIcon?.classList.remove('hidden'); closeIcon?.classList.add('hidden');
+          }));
+        }
+        const obs = new IntersectionObserver((entries)=>{ entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); obs.unobserve(e.target); } }); }, {threshold:0.12});
+        document.querySelectorAll('[data-reveal]').forEach(el=>obs.observe(el));
+      };
+      init();
+      document.addEventListener('astro:page-load', init);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,155 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import Toc from '../../components/Toc.astro';
+import { getPostBySlug, getPosts } from '../../lib/api';
+import { renderMarkdownWithToc } from '../../lib/toc';
+import { stripMarkdown } from '../../lib/markdown';
+const { slug } = Astro.params;
+const posts = await getPosts();
+const post = slug ? await getPostBySlug(slug) : null;
+if (!post) return new Response('No encontrado', { status: 404 });
+const idx = posts.findIndex(p => p.slug === post.slug);
+const prev = idx < posts.length - 1 ? posts[idx+1] : null;
+const next = idx > 0 ? posts[idx-1] : null;
+const date = new Date(post.updated_at || post.created_at).toLocaleDateString('es', {year:'numeric', month:'long', day:'numeric'});
+const { html, toc } = renderMarkdownWithToc(post.content);
+const desc = stripMarkdown(post.content).slice(0,150);
+---
+<Base title={`${post.title} - Josue Dev`} description={desc}>
+  <section class="app-layout-wide pt-8 pb-6">
+    <div class="max-w-3xl">
+      <a href="/blog" class="inline-block mb-4 hover:text-accent underline decoration-dashed underline-offset-4" data-cursor-hover>&larr; Volver a posts</a>
+      <h1 class="text-2xl font-semibold sm:text-3xl text-accent" data-reveal>{post.title}</h1>
+      <div class="mt-2 mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm opacity-80" data-reveal>
+        <span>Actualizado: {date}</span>
+        <span aria-hidden="true">·</span>
+        <span>Por Josue Dev</span>
+      </div>
+      {(post.tags || []).length > 0 && (
+        <ul class="flex flex-wrap gap-x-3 gap-y-1 mb-6 text-sm" data-reveal>
+          {(post.tags || []).map(t => <li><a href={`/blog/tag/${t}`} class="underline decoration-dashed underline-offset-4 hover:text-accent opacity-80 hover:opacity-100" data-cursor-hover>#{t}</a></li>)}
+        </ul>
+      )}
+    </div>
+
+    {toc.length > 0 && (
+      <aside class="mt-8 lg:hidden">
+        <details class="toc-panel">
+          <summary>Tabla de contenido</summary>
+          <Toc toc={toc} />
+        </details>
+      </aside>
+    )}
+
+    <div class="mt-8 lg:grid lg:grid-cols-[minmax(0,48rem)_15rem] lg:items-start lg:gap-10">
+      <article class="app-prose min-w-0 max-w-app post-content lg:col-start-1 lg:row-start-1" data-reveal set:html={html} />
+
+      {toc.length > 0 && (
+        <aside class="hidden lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-auto">
+          <div class="toc-panel">
+            <p class="toc-title">Tabla de contenido</p>
+            <Toc toc={toc} />
+          </div>
+        </aside>
+      )}
+    </div>
+
+    <div class="max-w-3xl">
+      <hr class="border-border my-8" />
+      <nav class="flex flex-col gap-4 sm:flex-row sm:justify-between" data-reveal>
+        {prev ? (
+          <a href={`/blog/${prev.slug}`} data-cursor-hover class="group hover:text-accent">
+            <div class="text-sm opacity-70">&larr; Anterior</div>
+            <div class="underline decoration-dashed underline-offset-4">{prev.title}</div>
+          </a>
+        ) : <span></span>}
+        {next ? (
+          <a href={`/blog/${next.slug}`} data-cursor-hover class="group hover:text-accent sm:text-right">
+            <div class="text-sm opacity-70">Siguiente &rarr;</div>
+            <div class="underline decoration-dashed underline-offset-4">{next.title}</div>
+          </a>
+        ) : <span></span>}
+      </nav>
+    </div>
+  </section>
+
+  <script>
+    const initCopy = () => {
+      document.querySelectorAll('.post-content pre').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'code-wrap';
+        pre.parentNode?.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+        const btn = document.createElement('button');
+        btn.className = 'code-copy';
+        btn.type = 'button';
+        btn.textContent = 'Copiar';
+        btn.addEventListener('click', async () => {
+          const text = pre.querySelector('code')?.textContent || pre.textContent || '';
+          try { await navigator.clipboard.writeText(text); btn.textContent = 'Copiado'; }
+          catch { btn.textContent = 'Error'; }
+          setTimeout(() => btn.textContent = 'Copiar', 1400);
+        });
+        wrap.appendChild(btn);
+      });
+    };
+
+    const initToc = () => {
+      const headers = Array.from(document.querySelectorAll('.post-content h2[id], .post-content h3[id]')) as HTMLElement[];
+      const links = Array.from(document.querySelectorAll('.toc-list a[href^="#"]')) as HTMLAnchorElement[];
+      if (!headers.length || !links.length) return;
+
+      const setActive = (id: string) => {
+        links.forEach((link) => {
+          const active = link.getAttribute('href') === `#${id}`;
+          link.classList.toggle('is-active', active);
+          if (active) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
+      };
+
+      let ticking = false;
+      const update = () => {
+        ticking = false;
+        const offset = 120;
+        let current = '';
+        for (const heading of headers) {
+          if (heading.getBoundingClientRect().top - offset <= 0) current = heading.id;
+          else break;
+        }
+        setActive(current);
+      };
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(update);
+      };
+
+      const previous = (window as any).__tocOnScroll as ((event: Event) => void) | undefined;
+      if (previous) {
+        window.removeEventListener('scroll', previous);
+        window.removeEventListener('resize', previous);
+      }
+      (window as any).__tocOnScroll = onScroll;
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+
+      links.forEach((link) => {
+        if (link.dataset.tocBound) return;
+        link.dataset.tocBound = '1';
+        link.addEventListener('click', () => {
+          const details = link.closest('details');
+          if (details && window.matchMedia('(max-width: 1023px)').matches) details.removeAttribute('open');
+        });
+      });
+
+      update();
+    };
+
+    initCopy();
+    initToc();
+    document.addEventListener('astro:page-load', () => { initCopy(); initToc(); });
+  </script>
+</Base>
