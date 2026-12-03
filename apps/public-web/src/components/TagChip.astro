@@ -1,6 +1,0 @@
----
-interface Props { tag: string; href?: string; active?: boolean }
-const { tag, href, active = false } = Astro.props;
-const cls = `inline-block text-sm underline decoration-dashed underline-offset-4 hover:text-accent focus-visible:no-underline ${active ? 'text-accent font-medium' : 'opacity-80'}`;
----
-{href ? <a href={href} class={cls} data-cursor-hover>#{tag}</a> : <span class={active ? 'text-accent font-medium' : 'opacity-80'}>#{tag}</span>}

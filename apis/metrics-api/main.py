@@ -3,10 +3,13 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from controller import visits_controller, graphql_controller, auth_controller
 from auth import get_current_user
+from repository.db import init_schema
+
+init_schema()
 
 app = FastAPI(title="API de Métricas (metrics-api)", version="1.0.0")
 
-origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:4321,http://localhost:5173").split(",") if o.strip()]
+origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "https://mushyjosu.github.io").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

@@ -1,5 +1,5 @@
-from repository.db import blogs_db, posts_db, landing_db
 from datetime import datetime, timezone
+from repository.db import get_conn
 
 DEFAULT_LANDING = {
     "headline": "Hola, soy Josue",
@@ -10,15 +10,19 @@ DEFAULT_LANDING = {
     "sections": [],
 }
 
+BLOG_COLUMNS = "blog_id, name, description, created_at"
+POST_COLUMNS = "post_id, blog_id, title, slug, content, tags, status, created_at, updated_at"
+
+
 def normalize_landing(data: dict | None):
     base = {**DEFAULT_LANDING}
     if not data:
         return {**base, "updated_at": datetime.now(timezone.utc)}
     base.update({k: v for k, v in data.items() if k != "sections"})
-    sections = data.get("sections") or base["sections"]
     norm_sections = []
-    for i, s in enumerate(sections):
-        if hasattr(s, "model_dump"): s = s.model_dump()
+    for i, s in enumerate(data.get("sections") or []):
+        if hasattr(s, "model_dump"):
+            s = s.model_dump()
         norm_sections.append({
             "title": str(s.get("title", "") or ""),
             "content": str(s.get("content", "") or ""),
@@ -29,46 +33,140 @@ def normalize_landing(data: dict | None):
     base["updated_at"] = data.get("updated_at") or datetime.now(timezone.utc)
     return base
 
+
+def _status(value):
+    return getattr(value, "value", value)
+
+
 class BlogRepository:
-    def get_all(self): return list(blogs_db.values())
-    def get_by_id(self, blog_id: int): return blogs_db.get(blog_id)
+    def get_all(self):
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {BLOG_COLUMNS} FROM blogs ORDER BY blog_id")
+                return [dict(row) for row in cur.fetchall()]
+
+    def get_by_id(self, blog_id: int):
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {BLOG_COLUMNS} FROM blogs WHERE blog_id = %s", (blog_id,))
+                return cur.fetchone()
+
     def get_by_name(self, name: str):
-        return next((b for b in blogs_db.values() if b["name"] == name), None)
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {BLOG_COLUMNS} FROM blogs WHERE name = %s", (name,))
+                return cur.fetchone()
+
     def save(self, blog_data):
-        new_id = len(blogs_db) + 1
-        new_blog = {"blog_id": new_id, "name": blog_data.name, "description": blog_data.description, "created_at": datetime.now(timezone.utc)}
-        blogs_db[new_id] = new_blog
-        return new_blog
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"INSERT INTO blogs(name, description, created_at) VALUES(%s, %s, %s) RETURNING {BLOG_COLUMNS}",
+                    (blog_data.name, blog_data.description, datetime.now(timezone.utc)),
+                )
+                return cur.fetchone()
+
     def update(self, blog_id: int, blog_data):
-        blogs_db[blog_id].update({"name": blog_data.name, "description": blog_data.description})
-        return blogs_db[blog_id]
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"UPDATE blogs SET name = %s, description = %s WHERE blog_id = %s RETURNING {BLOG_COLUMNS}",
+                    (blog_data.name, blog_data.description, blog_id),
+                )
+                return cur.fetchone()
+
 
 class PostRepository:
-    def get_by_id(self, post_id: int): return posts_db.get(post_id)
+    def get_by_id(self, post_id: int):
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {POST_COLUMNS} FROM posts WHERE post_id = %s", (post_id,))
+                return cur.fetchone()
+
     def get_by_blog_and_slug(self, blog_id: int, slug: str):
-        return next((p for p in posts_db.values() if p["blog_id"] == blog_id and p["slug"] == slug), None)
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {POST_COLUMNS} FROM posts WHERE blog_id = %s AND slug = %s", (blog_id, slug))
+                return cur.fetchone()
+
     def get_by_blog(self, blog_id: int):
-        return [p for p in posts_db.values() if p["blog_id"] == blog_id]
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT {POST_COLUMNS} FROM posts WHERE blog_id = %s ORDER BY post_id", (blog_id,))
+                return [dict(row) for row in cur.fetchall()]
+
     def save(self, blog_id: int, post_data):
-        new_id = len(posts_db) + 1
         now = datetime.now(timezone.utc)
-        new_post = {"post_id": new_id, "blog_id": blog_id, "title": post_data.title, "slug": post_data.slug,
-                    "content": post_data.content, "tags": getattr(post_data, "tags", []) or [], "status": "BORRADOR", "created_at": now, "updated_at": now}
-        posts_db[new_id] = new_post
-        return new_post
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"INSERT INTO posts(blog_id, title, slug, content, tags, status, created_at, updated_at) "
+                    f"VALUES(%s, %s, %s, %s, %s, 'BORRADOR', %s, %s) RETURNING {POST_COLUMNS}",
+                    (blog_id, post_data.title, post_data.slug, post_data.content,
+                     getattr(post_data, "tags", []) or [], now, now),
+                )
+                return cur.fetchone()
+
     def update(self, post_id: int, update_data):
-        posts_db[post_id].update(update_data)
-        posts_db[post_id]["updated_at"] = datetime.now(timezone.utc)
-        return posts_db[post_id]
+        fields = {k: v for k, v in update_data.items() if k in {"title", "slug", "content", "tags", "status"}}
+        if "status" in fields:
+            fields["status"] = _status(fields["status"])
+        fields["updated_at"] = datetime.now(timezone.utc)
+        assignments = ", ".join(f"{column} = %s" for column in fields)
+        values = list(fields.values()) + [post_id]
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"UPDATE posts SET {assignments} WHERE post_id = %s RETURNING {POST_COLUMNS}",
+                    values,
+                )
+                return cur.fetchone()
+
     def delete(self, post_id: int):
-        if post_id in posts_db: del posts_db[post_id]
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM posts WHERE post_id = %s", (post_id,))
+
 
 class LandingRepository:
     def get(self):
-        data = landing_db.get("singleton")
-        return normalize_landing(data) if data else None
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT headline, summary, intro_md, show_recent_posts, recent_posts_limit, updated_at "
+                    "FROM landing WHERE id = 1"
+                )
+                row = cur.fetchone()
+                if not row:
+                    return None
+                cur.execute(
+                    "SELECT title, content, ord AS \"order\", enabled FROM landing_sections "
+                    "WHERE landing_id = 1 ORDER BY ord"
+                )
+                row["sections"] = [dict(section) for section in cur.fetchall()]
+                return normalize_landing(dict(row))
+
     def save(self, landing_data):
         payload = landing_data.model_dump() if hasattr(landing_data, "model_dump") else dict(landing_data)
-        payload["updated_at"] = datetime.now(timezone.utc)
-        landing_db["singleton"] = normalize_landing(payload)
-        return landing_db["singleton"]
+        now = datetime.now(timezone.utc)
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO landing(id, headline, summary, intro_md, show_recent_posts, recent_posts_limit, updated_at) "
+                    "VALUES(1, %s, %s, %s, %s, %s, %s) "
+                    "ON CONFLICT (id) DO UPDATE SET headline = EXCLUDED.headline, summary = EXCLUDED.summary, "
+                    "intro_md = EXCLUDED.intro_md, show_recent_posts = EXCLUDED.show_recent_posts, "
+                    "recent_posts_limit = EXCLUDED.recent_posts_limit, updated_at = EXCLUDED.updated_at",
+                    (payload["headline"], payload.get("summary"), payload.get("intro_md"),
+                     payload.get("show_recent_posts", True), payload.get("recent_posts_limit", 5), now),
+                )
+                cur.execute("DELETE FROM landing_sections WHERE landing_id = 1")
+                for section in payload.get("sections") or []:
+                    if hasattr(section, "model_dump"):
+                        section = section.model_dump()
+                    cur.execute(
+                        "INSERT INTO landing_sections(landing_id, title, content, ord, enabled) VALUES(1, %s, %s, %s, %s)",
+                        (section.get("title", ""), section.get("content", ""),
+                         section.get("order", 1), section.get("enabled", True)),
+                    )
+        return self.get()

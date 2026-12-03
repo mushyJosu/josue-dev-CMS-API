@@ -1,0 +1,74 @@
+services:
+  - type: web
+    name: cms-api
+    runtime: python
+    rootDir: apis/cms-api
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 480
+      - key: CORS_ORIGINS
+        value: https://mushyjosu.github.io
+      - key: DATABASE_URL
+        sync: false
+      - key: GITHUB_REPO
+        value: mushyJosu/josue-dev-frontend
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: REBUILD_ENABLED
+        value: true
+
+  - type: web
+    name: metrics-api
+    runtime: python
+    rootDir: apis/metrics-api
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 480
+      - key: CORS_ORIGINS
+        value: https://mushyjosu.github.io
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: builder-api
+    runtime: python
+    rootDir: apis/builder-api
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 480
+      - key: CORS_ORIGINS
+        value: https://mushyjosu.github.io
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

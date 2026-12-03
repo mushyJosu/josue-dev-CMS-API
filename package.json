@@ -3,15 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "install:admin": "cd apps/admin && npm install",
-    "install:public": "cd apps/public-web && npm install",
-    "install:apps": "npm run install:admin && npm run install:public",
+    "setup:apis": "pip install -r apis/cms-api/requirements.txt -r apis/metrics-api/requirements.txt -r apis/builder-api/requirements.txt",
     "dev:cms": "cd apis/cms-api && uvicorn main:app --reload --port 8001",
     "dev:metrics": "cd apis/metrics-api && uvicorn main:app --reload --port 8002",
-    "dev:builder": "cd apis/builder-api && uvicorn main:app --reload --port 8003",
-    "dev:admin": "cd apps/admin && npm run dev",
-    "dev:public": "cd apps/public-web && npm run dev",
-    "build:admin": "cd apps/admin && npm run build",
-    "build:public": "cd apps/public-web && npm run build"
+    "dev:builder": "cd apis/builder-api && uvicorn main:app --reload --port 8003"
   }
 }
