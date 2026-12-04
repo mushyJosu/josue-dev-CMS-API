@@ -1,7 +1,7 @@
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from controller import blogs_controller, posts_controller, landing_controller, build_controller, metrics_controller, auth_controller
+from controller import blogs_controller, posts_controller, landing_controller, build_controller, metrics_controller, auth_controller, rebuild_controller
 from repository.db import get_conn, init_schema
 from repository.repositories import DEFAULT_LANDING
 from datetime import datetime, timezone
@@ -23,6 +23,7 @@ app.include_router(posts_controller.router, prefix="/api/v1")
 app.include_router(landing_controller.router, prefix="/api/v1")
 app.include_router(build_controller.router, prefix="/api/v1")
 app.include_router(metrics_controller.router, prefix="/api/v1")
+app.include_router(rebuild_controller.router, prefix="/api/v1")
 
 
 def seed_data():
